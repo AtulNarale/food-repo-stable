@@ -1,18 +1,42 @@
-import React from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import './Cart.css';
 import { StoreContext } from '../../context/StoreContext.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { calculateCartTotals } from '../../util/CartUtils';
-
+import { fetchFoodImage } from '../../service/foodService';
 
 const Cart = () => {
     const navigate = useNavigate();
-
-    const { foodList, quantities, incrementQuantity, decrementQuantity ,removeFromCart } = React.useContext(StoreContext);
+    const { foodList, quantities, incrementQuantity, decrementQuantity, removeFromCart } = useContext(StoreContext);
+    const [cartImages, setCartImages] = useState({});
     
     const cartItems = foodList.filter(food => quantities[food.id] > 0);
     
-    const{subtotal,shipping,tax,total} = calculateCartTotals(cartItems,quantities);
+    const { subtotal, shipping, tax, total } = calculateCartTotals(cartItems, quantities);
+
+    // Load images for cart items
+    useEffect(() => {
+        const loadCartImages = async () => {
+            const newImages = {};
+            for (const item of cartItems) {
+                if (!cartImages[item.id]) {
+                    try {
+                        const image = await fetchFoodImage(item.id);
+                        newImages[item.id] = image;
+                    } catch (error) {
+                        console.error(`Error loading image for ${item.id}:`, error);
+                    }
+                }
+            }
+            if (Object.keys(newImages).length > 0) {
+                setCartImages(prev => ({ ...prev, ...newImages }));
+            }
+        };
+
+        if (cartItems.length > 0) {
+            loadCartImages();
+        }
+    }, [cartItems]);
 
     return (
         <div className="container py-5">
@@ -21,26 +45,54 @@ const Cart = () => {
                 <div className="col-lg-8">
                     {
                         cartItems.length === 0 ? (
-                            <p>Your cart is empty.</p>
+                            <div className="card mb-4">
+                                <div className="card-body text-center py-5">
+                                    <i className="bi bi-cart-x text-muted" style={{ fontSize: '3rem' }}></i>
+                                    <h4 className="mt-3">Your cart is empty</h4>
+                                    <p className="text-muted">Add some delicious food items to your cart!</p>
+                                </div>
+                            </div>
                         ) : (
                             <div className="card mb-4">
                                 <div className="card-body">
                                     {cartItems.map((food) => (
-                                        <div key={food.id} className="row cart-item mb-3">
+                                        <div key={food.id} className="row cart-item mb-3 align-items-center">
                                             <div className="col-md-3">
-                                                <img
-                                                    src={food.imageUrl}
-                                                    alt={food.name}
-                                                    className="img-fluid rounded"
-                                                    width={100}
-                                                />
+                                                <div style={{ 
+                                                    width: '100px', 
+                                                    height: '100px',
+                                                    overflow: 'hidden',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    backgroundColor: '#f8f9fa',
+                                                    borderRadius: '4px'
+                                                }}>
+                                                    {cartImages[food.id] ? (
+                                                        <img
+                                                            src={cartImages[food.id]}
+                                                            alt={food.name}
+                                                            className="img-fluid rounded"
+                                                            style={{ 
+                                                                objectFit: 'cover',
+                                                                width: '100%',
+                                                                height: '100%'
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <div className="text-center">
+                                                            <i className="bi bi-image text-secondary"></i>
+                                                        </div>
+                                                    )}
+                                                </div>
                                             </div>
                                             <div className="col-md-5">
                                                 <h5 className="card-title">{food.name}</h5>
                                                 <p className="text-muted">Category: {food.category}</p>
+                                                <p className="text-muted mb-0">₹{food.price} each</p>
                                             </div>
                                             <div className="col-md-2">
-                                                <div className="input-group">
+                                                <div className="input-group" style={{ maxWidth: '120px' }}>
                                                     <button
                                                         className="btn btn-outline-secondary btn-sm"
                                                         type="button"
@@ -50,11 +102,11 @@ const Cart = () => {
                                                     </button>
 
                                                     <input
-                                                        style={{ maxWidth: '100px' }}
                                                         type="text"
-                                                        className="form-control form-control-sm text-center quantity-input"
+                                                        className="form-control form-control-sm text-center"
                                                         value={quantities[food.id]}
                                                         readOnly
+                                                        style={{ width: '40px' }}
                                                     />
                                                     <button
                                                         className="btn btn-outline-secondary btn-sm"
@@ -67,12 +119,15 @@ const Cart = () => {
                                             </div>
                                             <div className="col-md-2 text-end">
                                                 <p className="fw-bold">₹{(food.price * quantities[food.id]).toFixed(2)}</p>
-                                                <button className="btn btn-sm btn-outline-danger" type="button" onClick={()=> 
-                                                    removeFromCart(food.id)}>
-                                                    <i className="bi bi-trash"></i>
+                                                <button 
+                                                    className="btn btn-sm btn-outline-danger" 
+                                                    type="button" 
+                                                    onClick={() => removeFromCart(food.id)}
+                                                >
+                                                    <i className="bi bi-trash"></i> Remove
                                                 </button>
                                             </div>
-                                            <hr />
+                                            <hr className="mt-3" />
                                         </div>
                                     ))}
                                 </div>
@@ -89,11 +144,11 @@ const Cart = () => {
                 </div>
 
                 <div className="col-lg-4">
-                    <div className="card cart-summary">
+                    <div className="card cart-summary sticky-top" style={{ top: '20px' }}>
                         <div className="card-body">
                             <h5 className="card-title mb-4">Order Summary</h5>
                             <div className="d-flex justify-content-between mb-3">
-                                <span>Subtotal</span>
+                                <span>Subtotal ({cartItems.length} items)</span>
                                 <span>₹{subtotal.toFixed(2)}</span>
                             </div>
                             <div className="d-flex justify-content-between mb-3">
@@ -101,7 +156,7 @@ const Cart = () => {
                                 <span>₹{subtotal === 0 ? 0.0 : shipping.toFixed(2)}</span>
                             </div>
                             <div className="d-flex justify-content-between mb-3">
-                                <span>Tax</span>
+                                <span>Tax (10%)</span>
                                 <span>₹{tax.toFixed(2)}</span>
                             </div>
                             <hr />
@@ -110,12 +165,18 @@ const Cart = () => {
                                 <strong>₹{subtotal === 0 ? 0.0 : total.toFixed(2)}</strong>
                             </div>
                             <button
-                                className="btn btn-primary w-100"
+                                className="btn btn-primary w-100 py-2"
                                 disabled={cartItems.length === 0} 
-                                onClick={()=> navigate('/order')}
+                                onClick={() => navigate('/order')}
                             >
+                                <i className="bi bi-credit-card me-2"></i>
                                 Proceed to Checkout
                             </button>
+                            {cartItems.length === 0 && (
+                                <p className="text-muted text-center mt-2 small">
+                                    Add items to your cart to checkout
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>
