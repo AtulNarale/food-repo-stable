@@ -1,0 +1,29 @@
+.table td{
+    vertical-align: middle !important;
+}
+
+.table img {
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.table .bi-x-circle-fill {
+    font-size: 1.2rem;
+    transition: color 0.2s ease;
+}
+
+.table .bi-x-circle-fill:hover {
+    color: #dc3545 !important;
+}
+
+.loading-container {
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.no-data {
+    color: #6c757d;
+    font-style: italic;
+}
