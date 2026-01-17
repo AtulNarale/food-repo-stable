@@ -1,113 +1,123 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StoreContext } from '../../context/StoreContext.jsx';
+import './FoodItem.css'; // Import the CSS
 
 const FoodItem = ({ name, description, id, price }) => {
-    const { incrementQuantity, decrementQuantity, quantities, loadFoodImage, getFoodImage } = useContext(StoreContext);
-    const [imageSrc, setImageSrc] = useState(null);
+    const { incrementQuantity, decrementQuantity, quantities, foodImages, loadFoodImage, imagesLoading } = useContext(StoreContext);
     const [imageLoading, setImageLoading] = useState(false);
+    const [imageSrc, setImageSrc] = useState(null);
+    const [imageError, setImageError] = useState(false);
 
+    // Check if image is already loaded or load it
     useEffect(() => {
-        // Try to get image from cache first
-        const cachedImage = getFoodImage(id);
-        if (cachedImage) {
-            setImageSrc(cachedImage);
-        } else {
-            // Load image if not cached
-            loadImage();
-        }
-    }, [id, getFoodImage]);
-
-    const loadImage = async () => {
-        if (!imageSrc && !imageLoading) {
-            setImageLoading(true);
-            try {
-                const image = await loadFoodImage(id);
-                setImageSrc(image);
-            } catch (error) {
-                console.error('Error loading image:', error);
-            } finally {
-                setImageLoading(false);
+        const loadImage = async () => {
+            // If image already exists in cache
+            if (foodImages[id]) {
+                setImageSrc(foodImages[id]);
+                return;
             }
-        }
-    };
+            
+            // If image is not in cache and not already loading
+            if (!foodImages[id] && !imageLoading) {
+                setImageLoading(true);
+                try {
+                    const image = await loadFoodImage(id);
+                    setImageSrc(image);
+                } catch (error) {
+                    console.error('Error loading image:', error);
+                    setImageError(true);
+                } finally {
+                    setImageLoading(false);
+                }
+            }
+        };
 
-    const handleImageClick = (e) => {
-        if (!imageSrc) {
-            e.preventDefault();
-            loadImage();
-        }
-    };
+        loadImage();
+    }, [id, foodImages, loadFoodImage]);
 
     return (
-        <div className='col-12 col-sm-6 col-md-4 col-lg-3 mb-4 d-flex justify-content-center'>
-            <div className='card' style={{ maxWidth: '320px' }}>
-                <Link to={`/food/${id}`} onClick={handleImageClick}>
-                    <div style={{ 
-                        height: '200px', 
-                        overflow: 'hidden',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: '#f8f9fa'
-                    }}>
-                        {imageSrc ? (
+        <div className='col-12 col-sm-6 col-md-4 col-lg-3 mb-4'>
+            <div className='card h-100 food-item-card'>
+                {/* Image Container */}
+                <Link to={`/food/${id}`} className='text-decoration-none'>
+                    <div className='food-image-container'>
+                        {imageSrc && !imageError ? (
                             <img
                                 src={imageSrc}
                                 className='card-img-top'
                                 alt={name}
-                                style={{ 
-                                    objectFit: 'cover',
-                                    width: '100%',
-                                    height: '100%'
-                                }}
+                                loading="lazy"
+                                onError={() => setImageError(true)}
                             />
-                        ) : imageLoading ? (
-                            <div className="d-flex justify-content-center align-items-center h-100">
+                        ) : (imageLoading || imagesLoading) ? (
+                            <div className="d-flex justify-content-center align-items-center h-100 w-100">
                                 <div className="spinner-border spinner-border-sm text-secondary" role="status">
                                     <span className="visually-hidden">Loading...</span>
                                 </div>
                             </div>
                         ) : (
-                            <div 
-                                className="d-flex flex-column justify-content-center align-items-center h-100"
-                                style={{ cursor: 'pointer' }}
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    loadImage();
-                                }}
-                            >
+                            <div className="d-flex flex-column justify-content-center align-items-center h-100 w-100">
                                 <i className="bi bi-image text-secondary mb-2" style={{ fontSize: '2rem' }}></i>
-                                <small className="text-muted">Click to load image</small>
+                                <small className="text-muted">Loading image...</small>
                             </div>
                         )}
                     </div>
                 </Link>
-                <div className='card-body'>
-                    <h5 className='card-title'>{name}</h5>
-                    <p className='card-text text-truncate' style={{ maxHeight: '3em' }}>{description}</p>
-                    <div className='d-flex justify-content-between align-items-center'>
-                        <span className='h5 mb-0'>₹{price}</span>
-                        <div>
-                            <i className='bi bi-star-fill text-warning'></i>
-                            <i className='bi bi-star-fill text-warning'></i>
-                            <i className='bi bi-star-fill text-warning'></i>
-                            <i className='bi bi-star-fill text-warning'></i>
-                            <i className='bi bi-star-half text-warning'></i>
+                
+                {/* Card Body */}
+                <div className='card-body d-flex flex-column card-body-min-height'>
+                    <h5 className='card-title mb-2 text-truncate-2'>
+                        {name}
+                    </h5>
+                    
+                    <p className='card-text text-muted mb-3 flex-grow-1 text-truncate-3'>
+                        {description}
+                    </p>
+                    
+                    <div className='d-flex justify-content-between align-items-center mt-auto'>
+                        <span className='h5 mb-0 food-price'>₹{price}</span>
+                        <div className='d-flex align-items-center rating-stars'>
+                            <i className='bi bi-star-fill text-warning me-1'></i>
+                            <i className='bi bi-star-fill text-warning me-1'></i>
+                            <i className='bi bi-star-fill text-warning me-1'></i>
+                            <i className='bi bi-star-fill text-warning me-1'></i>
+                            <i className='bi bi-star-half text-warning me-1'></i>
                             <small className='text-muted'>(4.5)</small>
                         </div>
                     </div>
                 </div>
-                <div className='card-footer d-flex justify-content-between bg-light'>
-                    <Link className='btn btn-primary btn-sm' to={`/food/${id}`}>View Food</Link>
-                   {quantities[id] > 0 ? (
-                        <div className='d-flex align-items-center'>
-                            <button className='btn btn-danger btn-sm' onClick={() => decrementQuantity(id)}>-</button>
-                            <span className='mx-2'>{quantities[id]}</span>
-                            <button className='btn btn-success btn-sm' onClick={() => incrementQuantity(id)}>+</button>
+                
+                {/* Card Footer */}
+                <div className='card-footer bg-light d-flex justify-content-between align-items-center'>
+                    <Link className='btn btn-primary btn-sm' to={`/food/${id}`}>
+                        View Food
+                    </Link>
+                   
+                    {quantities[id] > 0 ? (
+                        <div className='d-flex align-items-center quantity-controls'>
+                            <button 
+                                className='btn btn-sm p-0 border-0'
+                                onClick={() => decrementQuantity(id)}
+                            >
+                                <i className='bi bi-dash text-danger'></i>
+                            </button>
+                            <span className='mx-2 fw-bold'>{quantities[id]}</span>
+                            <button 
+                                className='btn btn-sm p-0 border-0'
+                                onClick={() => incrementQuantity(id)}
+                            >
+                                <i className='bi bi-plus text-success'></i>
+                            </button>
                         </div>
                     ) : (
-                        <button className='btn btn-success btn-sm' onClick={() => incrementQuantity(id)}>Add to Cart</button>
+                        <button 
+                            className='btn btn-success btn-sm d-flex align-items-center'
+                            onClick={() => incrementQuantity(id)}
+                        >
+                            <i className='bi bi-cart-plus me-1'></i>
+                            Add to Cart
+                        </button>
                     )}
                 </div>
             </div>

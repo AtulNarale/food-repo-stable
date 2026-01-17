@@ -1,0 +1,97 @@
+/* FoodItem.css - Consistent Card Styling */
+
+/* Ensure all cards have the same height */
+.food-item-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.food-item-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+/* Image container */
+.food-image-container {
+    height: 200px;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(45deg, #f8f9fa 25%, #e9ecef 25%, #e9ecef 50%, #f8f9fa 50%, #f8f9fa 75%, #e9ecef 75%, #e9ecef 100%);
+    background-size: 20px 20px;
+}
+
+.food-image-container img {
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.5s ease;
+}
+
+.food-item-card:hover .food-image-container img {
+    transform: scale(1.05);
+}
+
+/* Text truncation */
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-boxOrient: vertical;
+    overflow: hidden;
+}
+
+.text-truncate-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-boxOrient: vertical;
+    overflow: hidden;
+}
+
+/* Rating stars */
+.rating-stars {
+    font-size: 0.9rem;
+}
+
+/* Price styling */
+.food-price {
+    font-weight: 600;
+    color: #198754;
+}
+
+/* Quantity controls */
+.quantity-controls {
+    background: white;
+    border-radius: 50px;
+    padding: 4px 8px;
+    border: 1px solid #dee2e6;
+}
+
+.quantity-controls button {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+/* Card body minimum height */
+.card-body-min-height {
+    min-height: 150px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .food-image-container {
+        height: 180px;
+    }
+}
+
+@media (max-width: 576px) {
+    .food-image-container {
+        height: 160px;
+    }
+}

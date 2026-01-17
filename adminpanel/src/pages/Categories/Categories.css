@@ -1,0 +1,17 @@
+.categories-table img {
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.categories-table .btn-danger {
+    transition: all 0.2s ease;
+}
+
+.categories-table .btn-danger:hover {
+    transform: scale(1.05);
+}
+
+.table-responsive {
+    max-height: 500px;
+    overflow-y: auto;
+}

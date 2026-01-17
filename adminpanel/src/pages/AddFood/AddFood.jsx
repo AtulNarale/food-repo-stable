@@ -1,19 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { assets } from '../../assets/assets';
-import { addFood } from '../../services/foodServiceOptimized';
+import { addFood, getCategoryList } from '../../services/foodService';
 import { toast } from 'react-toastify';
 
 const AddFood = () => {
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState([]);
   const [data, setData] = useState({
     name: '',
     description: '',
-    category: 'Biryani',
+    category: '',
     price: ''
   });
 
-  const onChangeHandler = (event) => {
+  const fetchCategories = async () => {
+    try {
+      const categoryList = await getCategoryList();
+      setCategories(categoryList);
+      // Set default category if available
+      if (categoryList.length > 0 && !data.category) {
+        setData(prev => ({ ...prev, category: categoryList[0].name }));
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      toast.error('Error loading categories');
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const onChangeHandler = (event) => {  
     const name = event.target.name;
     const value = event.target.value;
     setData(data => ({ ...data, [name]: value }));
@@ -30,6 +49,10 @@ const AddFood = () => {
     }
     if (!data.description.trim()) {
       toast.error("Please enter description");
+      return false;
+    }
+    if (!data.category) {
+      toast.error("Please select a category");
       return false;
     }
     if (!data.price || parseFloat(data.price) <= 0) {
@@ -53,7 +76,7 @@ const AddFood = () => {
       setData({
         name: '',
         description: '',
-        category: 'Biryani',
+        category: categories.length > 0 ? categories[0].name : '',
         price: ''
       });
       setImage(null);
@@ -68,12 +91,10 @@ const AddFood = () => {
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith('image/')) {
         toast.error("Please upload an image file");
         return;
       }
-      // Validate file size (5MB limit)
       if (file.size > 5 * 1024 * 1024) {
         toast.error("Image size should be less than 5MB");
         return;
@@ -84,12 +105,11 @@ const AddFood = () => {
 
   return (
     <div className="mx-2 mt-2">
-      <div className="row">
-        <div className="card col-md-6 offset-md-3">
+      <div className="row justify-content-center">
+        <div className="card col-md-6">
           <div className="card-body">
             <h2 className="mb-4">Add Food</h2>
             <form onSubmit={onSubmitHandler}>
-
               <div className="mb-3 text-center">
                 <label htmlFor="image" className="form-label d-block">
                   <div 
@@ -106,7 +126,7 @@ const AddFood = () => {
                     ) : (
                       <div className="text-center">
                         <img src={assets.upload} alt="Upload" width={64} className="mb-2" />
-                        <div className="text-muted">Click to upload image</div>
+                        <div className="text-muted">Click to upload food image</div>
                       </div>
                     )}
                   </div>
@@ -139,11 +159,11 @@ const AddFood = () => {
                   value={data.name}
                 />
               </div>
-
+              
               <div className="mb-3">
                 <label htmlFor="description" className="form-label">Description</label>
                 <textarea 
-                  className="form-control" 
+                  className="form-control"
                   placeholder="Write description here..." 
                   id="description" 
                   rows="3" 
@@ -162,16 +182,23 @@ const AddFood = () => {
                   className='form-control'
                   onChange={onChangeHandler} 
                   value={data.category}
+                  disabled={categories.length === 0}
                 >
-                  <option value="Biryani">Biryani</option>
-                  <option value="Cake">Cake</option>
-                  <option value="Burger">Burger</option>
-                  <option value="Pizza">Pizza</option>
-                  <option value="Salad">Salad</option>
-                  <option value="Roll">Roll</option>
-                  <option value="Pasta">Pasta</option>
-                  <option value="Noodles">Noodles</option>
+                  {categories.length === 0 ? (
+                    <option value="">Loading categories...</option>
+                  ) : (
+                    categories.map((category) => (
+                      <option key={category.id} value={category.name}>
+                        {category.name}
+                      </option>
+                    ))
+                  )}
                 </select>
+                {categories.length === 0 && (
+                  <div className="form-text">
+                    No categories available. Please add categories first from the Categories page.
+                  </div>
+                )}
               </div>
 
               <div className="mb-3">
@@ -189,18 +216,35 @@ const AddFood = () => {
                 />
               </div>
 
-              <button 
-                type="submit" 
-                className="btn btn-primary"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                    Adding...
-                  </>
-                ) : 'Save'}
-              </button>
+              <div className="d-flex gap-2">
+                <button 
+                  type="submit" 
+                  className="btn btn-primary flex-grow-1"
+                  disabled={loading || categories.length === 0}
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                      Adding...
+                    </>
+                  ) : 'Save'}
+                </button>
+                <button 
+                  type="button" 
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setData({
+                      name: '',
+                      description: '',
+                      category: categories.length > 0 ? categories[0].name : '',
+                      price: ''
+                    });
+                    setImage(null);
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
             </form>
           </div>
         </div>

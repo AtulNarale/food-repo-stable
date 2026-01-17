@@ -1,6 +1,7 @@
 import axios from "axios";
 
 const API_URL = 'http://localhost:8080/api/foods';
+const CATEGORY_API_URL = 'http://localhost:8080/api/categories';
 
 export const addFood = async (foodData, image) => {
     const formData = new FormData();
@@ -21,7 +22,6 @@ export const addFood = async (foodData, image) => {
 export const getFoodList = async () => {
     try {
         const response = await axios.get(API_URL);
-        // For each food item, we need to fetch the image separately
         const foodsWithImages = await Promise.all(
             response.data.map(async (food) => {
                 if (food.id) {
@@ -48,30 +48,12 @@ export const getFoodList = async () => {
     }
 }
 
-// Alternative: Get food list without images (for better performance)
-export const getFoodListWithoutImages = async () => {
+export const getCategoryList = async () => {
     try {
-        const response = await axios.get(API_URL);
+        const response = await axios.get(CATEGORY_API_URL);
         return response.data;
     } catch (error) {
-        console.log('Error fetching food list:', error);
-        throw error;
-    }
-}
-
-// Get food item with image
-export const getFoodWithImage = async (id) => {
-    try {
-        const foodResponse = await axios.get(`${API_URL}/${id}`);
-        const imageResponse = await axios.get(`${API_URL}/${id}/image-base64`, {
-            responseType: 'text'
-        });
-        return {
-            ...foodResponse.data,
-            imageUrl: imageResponse.data
-        };
-    } catch (error) {
-        console.log('Error fetching food with image:', error);
+        console.log('Error fetching category list:', error);
         throw error;
     }
 }

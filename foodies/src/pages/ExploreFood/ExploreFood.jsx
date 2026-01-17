@@ -1,33 +1,32 @@
-import React from 'react'
+import React, { useContext } from 'react'
 import FoodDisplay from '../../components/FoodDisplay/FoodDisplay';
 import 'bootstrap-icons/font/bootstrap-icons.css';
-
+import { StoreContext } from '../../context/StoreContext';
 
 const ExploreFood = () => {
-
   const [category, setCategory] = React.useState('All');
-
   const [searchText, setSearchText] = React.useState('');
+  const { categories } = useContext(StoreContext);
 
   return (
-
     <>
       <div className='container'>
         <div className='row justify-content-center'>
           <div className='col-md-8'>
             <form onSubmit={(e) => e.preventDefault()}>
               <div className='input-group mb-3'>
-                <select className='form-select mt-2' style={{ 'maxWidth': '150px' }}
-                  onChange={(e) => setCategory(e.target.value)}>
+                <select 
+                  className='form-select mt-2' 
+                  style={{ 'maxWidth': '150px' }}
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
                   <option value="All">All</option>
-                  <option value="Biryani">Biryani</option>
-                  <option value="Burger">Burger</option>
-                  <option value="Pizza">Pizza</option>
-                  <option value="Roll">Roll</option>
-                  <option value="Salad">Salad</option>
-                  <option value="Cake">Cake</option>
-                  <option value="Pasta">Pasta</option>
-                  <option value="Noodles">Noodles</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
                 <input
                   type="text"
@@ -47,7 +46,6 @@ const ExploreFood = () => {
 
       <FoodDisplay  category={category} searchText={searchText}/>
     </>
-
   )
 }
 

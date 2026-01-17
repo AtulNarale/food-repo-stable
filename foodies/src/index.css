@@ -1,12 +1,53 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+/* Add these styles to your existing index.css */
 
-body {
-    margin: 0;
-    font-family: 'Roboto', sans-serif !important;
-    padding: 0;
-    min-height: 100vh;
-    background-color: #f8f8f8;
-    color: #333;
+/* Consistent card heights in grid */
+.row-cols-1 > .col,
+.row-cols-sm-2 > .col,
+.row-cols-md-3 > .col,
+.row-cols-lg-4 > .col {
+    display: flex;
+}
+
+/* Ensure all cards have equal height */
+.row-cols-1 .card,
+.row-cols-sm-2 .card,
+.row-cols-md-3 .card,
+.row-cols-lg-4 .card {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+}
+
+/* Consistent image aspect ratio */
+.card-img-top {
+    aspect-ratio: 16/9;
+    object-fit: cover;
+}
+
+/* Consistent card shadow */
+.card {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+/* Consistent border radius */
+.card,
+.card-img-top {
+    border-radius: 10px !important;
+}
+
+.card-img-top {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+/* Consistent button sizing */
+.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    border-radius: 0.3rem;
 }

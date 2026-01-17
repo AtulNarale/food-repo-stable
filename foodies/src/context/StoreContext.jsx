@@ -1,14 +1,16 @@
 import React, { createContext, useState, useEffect, useCallback } from 'react';
-import { fetchFoodListBasic, fetchFoodImage } from '../service/foodService.js';
+import { fetchFoodListBasic, fetchCategories, fetchFoodImage } from '../service/foodService.js';
 
 export const StoreContext = createContext(null);
 
 export const StoreContextProvider = (props) => {
 
  const [foodList, setFoodList] = useState([]);
- const [foodImages, setFoodImages] = useState({}); // Cache for images
+ const [categories, setCategories] = useState([]);
+ const [foodImages, setFoodImages] = useState({});
  const [quantities, setQuantities] = useState({});
  const [loading, setLoading] = useState(false);
+ const [imagesLoading, setImagesLoading] = useState(false);
 
  const removeFromCart = (foodId) => {
    setQuantities((prevQuantities) => {
@@ -38,6 +40,34 @@ export const StoreContextProvider = (props) => {
     });
   }
 
+  // Load images for all food items
+  const loadAllFoodImages = useCallback(async (foods) => {
+    setImagesLoading(true);
+    try {
+      const imagePromises = foods.map(async (food) => {
+        try {
+          const image = await fetchFoodImage(food.id);
+          return { id: food.id, image };
+        } catch (error) {
+          console.error(`Error loading image for food ${food.id}:`, error);
+          return { id: food.id, image: null };
+        }
+      });
+      
+      const images = await Promise.all(imagePromises);
+      const newFoodImages = {};
+      images.forEach(({ id, image }) => {
+        if (image) newFoodImages[id] = image;
+      });
+      
+      setFoodImages(prev => ({ ...prev, ...newFoodImages }));
+    } catch (error) {
+      console.error('Error loading food images:', error);
+    } finally {
+      setImagesLoading(false);
+    }
+  }, []);
+
   // Load image for a specific food item
   const loadFoodImage = useCallback(async (foodId) => {
     if (!foodImages[foodId]) {
@@ -58,18 +88,13 @@ export const StoreContextProvider = (props) => {
     return foodImages[foodId] || null;
   }, [foodImages]);
 
-  // Preload images for first few items
-  const preloadImages = useCallback(async (foods) => {
-    const firstFew = foods.slice(0, 5); // Preload first 5 images
-    const imagePromises = firstFew.map(food => loadFoodImage(food.id));
-    await Promise.all(imagePromises);
-  }, [loadFoodImage]);
-
   const contextValue = {
     foodList,
+    categories,
     foodImages,
     quantities,
     loading,
+    imagesLoading,
     incrementQuantity,
     decrementQuantity,
     removeFromCart,
@@ -81,12 +106,21 @@ export const StoreContextProvider = (props) => {
     async function loadData() {
       setLoading(true);
       try {
-        const data = await fetchFoodListBasic();
-        setFoodList(data);
-        // Preload first few images
-        await preloadImages(data);
+        // Load food list
+        const foodData = await fetchFoodListBasic();
+        setFoodList(foodData);
+        
+        // Load categories
+        const categoryData = await fetchCategories();
+        setCategories(categoryData);
+        
+        // Automatically load images for all food items
+        if (foodData.length > 0) {
+          loadAllFoodImages(foodData);
+        }
+        
       } catch (error) {
-        console.error('Error loading food data:', error);
+        console.error('Error loading data:', error);
       } finally {
         setLoading(false);
       }

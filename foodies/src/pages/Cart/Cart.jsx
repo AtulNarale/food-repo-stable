@@ -3,26 +3,27 @@ import './Cart.css';
 import { StoreContext } from '../../context/StoreContext.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { calculateCartTotals } from '../../util/CartUtils';
-import { fetchFoodImage } from '../../service/foodService';
 
 const Cart = () => {
     const navigate = useNavigate();
-    const { foodList, quantities, incrementQuantity, decrementQuantity, removeFromCart } = useContext(StoreContext);
+    const { foodList, quantities, incrementQuantity, decrementQuantity, removeFromCart, loadFoodImage } = useContext(StoreContext);
     const [cartImages, setCartImages] = useState({});
     
     const cartItems = foodList.filter(food => quantities[food.id] > 0);
     
     const { subtotal, shipping, tax, total } = calculateCartTotals(cartItems, quantities);
 
-    // Load images for cart items
+    // Load images for cart items using context method
     useEffect(() => {
         const loadCartImages = async () => {
             const newImages = {};
             for (const item of cartItems) {
                 if (!cartImages[item.id]) {
                     try {
-                        const image = await fetchFoodImage(item.id);
-                        newImages[item.id] = image;
+                        const image = await loadFoodImage(item.id);
+                        if (image) {
+                            newImages[item.id] = image;
+                        }
                     } catch (error) {
                         console.error(`Error loading image for ${item.id}:`, error);
                     }
@@ -36,7 +37,7 @@ const Cart = () => {
         if (cartItems.length > 0) {
             loadCartImages();
         }
-    }, [cartItems]);
+    }, [cartItems, loadFoodImage]);
 
     return (
         <div className="container py-5">
@@ -80,8 +81,22 @@ const Cart = () => {
                                                             }}
                                                         />
                                                     ) : (
-                                                        <div className="text-center">
+                                                        <div 
+                                                            className="text-center"
+                                                            style={{ cursor: 'pointer' }}
+                                                            onClick={async () => {
+                                                                try {
+                                                                    const image = await loadFoodImage(food.id);
+                                                                    if (image) {
+                                                                        setCartImages(prev => ({ ...prev, [food.id]: image }));
+                                                                    }
+                                                                } catch (error) {
+                                                                    console.error('Error loading image:', error);
+                                                                }
+                                                            }}
+                                                        >
                                                             <i className="bi bi-image text-secondary"></i>
+                                                            <small className="d-block text-muted">Click to load</small>
                                                         </div>
                                                     )}
                                                 </div>

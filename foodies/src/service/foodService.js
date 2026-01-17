@@ -1,38 +1,9 @@
 import axios from 'axios';
 
 const API_URL = 'http://localhost:8080/api/foods';
+const CATEGORY_API_URL = 'http://localhost:8080/api/categories';
 
-export const fetchFoodList = async () => {
-    try {   
-        const response = await axios.get(API_URL);          
-        // For each food item, we need to fetch the image separately
-        const foodsWithImages = await Promise.all(
-            response.data.map(async (food) => {
-                if (food.id) {
-                    try {
-                        const imageResponse = await axios.get(`${API_URL}/${food.id}/image-base64`, {
-                            responseType: 'text'
-                        });
-                        return {
-                            ...food,
-                            imageUrl: imageResponse.data
-                        };
-                    } catch (imageError) {
-                        console.error(`Error fetching image for food ${food.id}:`, imageError);
-                        return { ...food, imageUrl: null };
-                    }
-                }
-                return food;
-            })
-        );
-        return foodsWithImages;
-    } catch (error) {
-        console.error('Error fetching food list:', error);  
-        throw error;
-    }       
-};
-
-// Optimized version: Get food list without images first
+// Get basic food list without images
 export const fetchFoodListBasic = async () => {
     try {   
         const response = await axios.get(API_URL);          
@@ -43,7 +14,18 @@ export const fetchFoodListBasic = async () => {
     }       
 };
 
-// Get food image separately
+// Get food list with images - optimized version
+export const fetchFoodList = async () => {
+    try {   
+        const response = await axios.get(API_URL);          
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching food list:', error);  
+        throw error;
+    }       
+};
+
+// Get image for a specific food item
 export const fetchFoodImage = async (id) => {
     try {
         const response = await axios.get(`${API_URL}/${id}/image-base64`, {
@@ -53,6 +35,31 @@ export const fetchFoodImage = async (id) => {
     } catch (error) {
         console.error(`Error fetching image for food ${id}:`, error);
         throw error;
+    }
+};
+
+// Get multiple images at once
+export const fetchFoodImagesBatch = async (ids) => {
+    try {
+        const imagePromises = ids.map(id => 
+            axios.get(`${API_URL}/${id}/image-base64`, {
+                responseType: 'text'
+            }).then(response => ({ id, image: response.data }))
+            .catch(error => {
+                console.error(`Error fetching image for food ${id}:`, error);
+                return { id, image: null };
+            })
+        );
+        
+        const results = await Promise.all(imagePromises);
+        const imageMap = {};
+        results.forEach(({ id, image }) => {
+            if (image) imageMap[id] = image;
+        });
+        return imageMap;
+    } catch (error) {
+        console.error('Error fetching images batch:', error);
+        return {};
     }
 };
 
@@ -71,3 +78,33 @@ export const fetchFoodDetails = async(id) => {
         throw error;
     }
 }
+
+export const fetchCategories = async () => {
+    try {
+        const response = await axios.get(CATEGORY_API_URL);
+        // Fetch images for each category in batch
+        const categoriesWithImages = await Promise.all(
+            response.data.map(async (category) => {
+                if (category.id) {
+                    try {
+                        const imageResponse = await axios.get(`${CATEGORY_API_URL}/${category.id}/image-base64`, {
+                            responseType: 'text'
+                        });
+                        return {
+                            ...category,
+                            icon: imageResponse.data
+                        };
+                    } catch (imageError) {
+                        console.error(`Error fetching image for category ${category.id}:`, imageError);
+                        return { ...category, icon: null };
+                    }
+                }
+                return category;
+            })
+        );
+        return categoriesWithImages;
+    } catch (error) {
+        console.error('Error fetching categories:', error);
+        throw error;
+    }
+};
